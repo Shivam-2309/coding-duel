@@ -1,0 +1,8 @@
+# Personal learning notes (not pushed)
+notes/
+
+# macOS system files
+.DS_Store
+
+# IntelliJ
+.idea/
