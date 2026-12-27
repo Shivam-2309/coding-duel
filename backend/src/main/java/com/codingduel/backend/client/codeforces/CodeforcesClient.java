@@ -3,6 +3,7 @@ package com.codingduel.backend.client.codeforces;
 import com.codingduel.backend.client.codeforces.dto.CfProblem;
 import com.codingduel.backend.client.codeforces.dto.CfResponse;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -13,17 +14,17 @@ import java.util.List;
 @Component
 public class CodeforcesClient {
 
-    private static final String BASE_URL = "https://codeforces.com/api";
-
     private final RestClient restClient;
 
-    public CodeforcesClient() {
+    public CodeforcesClient(@Value("${codeforces.base-url}") String baseUrl,
+                            @Value("${codeforces.connect-timeout}") Duration connectTimeout,
+                            @Value("${codeforces.read-timeout}") Duration readTimeout) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(5));
-        factory.setReadTimeout(Duration.ofSeconds(30));
+        factory.setConnectTimeout(connectTimeout);
+        factory.setReadTimeout(readTimeout);
 
         this.restClient = RestClient.builder()
-                .baseUrl(BASE_URL)
+                .baseUrl(baseUrl)
                 .requestFactory(factory)
                 .build();
     }
