@@ -6,4 +6,4 @@ This is version 1 of my project. Proper Judge0 integration in a sandboxed enviro
 
 **For my problems:**
 
-<img width="500" alt="Problems screenshot" src="https://github.com/user-attachments/assets/a56596f4-dcd7-49ca-ae21-1e115f86c2af" />
+<img width="797" height="595" alt="Screenshot 2026-12-27 at 11 01 40 PM" src="https://github.com/user-attachments/assets/d3e93f85-15f3-48f6-9811-cbc35df62da9" />
