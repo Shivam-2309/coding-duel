@@ -2,92 +2,82 @@ package com.codingduel.backend.service;
 
 import com.codingduel.backend.model.Platform;
 import com.codingduel.backend.model.Problem;
-import com.codingduel.backend.source.ProblemSource;
+import com.codingduel.backend.repository.ProblemRepository;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Stream;
 
+/**
+ * Mongo se problems dhoondhta hai. Mongo mein daalne ka kaam ProblemSyncService ka hai.
+ */
 @Service
 public class ProblemService {
 
-    private static final Logger log = LoggerFactory.getLogger(ProblemService.class);
     private static final int MAX_LIMIT = 100;
 
-    private final List<ProblemSource> sources;
+    private final ProblemRepository problemRepository;
+    private final MongoTemplate mongoTemplate;
 
-    private volatile Map<String, Problem> problems = Map.of();
-
-    public ProblemService(List<ProblemSource> sources) {
-        this.sources = sources;
-    }
-
-    @EventListener(ApplicationReadyEvent.class)
-    public void loadOnStartup() {
-        refreshAll();
-    }
-
-    public void refreshAll() {
-        Map<String, Problem> fresh = new HashMap<>();
-
-        for (ProblemSource source : sources) {
-            try {
-                // Put everything in my memory
-                List<Problem> fetched = source.fetchAll();
-                for (Problem p : fetched) {
-                    fresh.put(p.getId(), p);
-                }
-                log.info("Loaded {} problems from {}", fetched.size(), source.platform());
-            } catch (Exception e) {
-                log.error("Could not load problems from {}, keeping old ones", source.platform(), e);
-                for (Problem p : problems.values()) {
-                    if (p.getPlatform() == source.platform()) {
-                        fresh.put(p.getId(), p);
-                    }
-                }
-            }
-        }
-
-        problems = Map.copyOf(fresh);
+    public ProblemService(ProblemRepository problemRepository, MongoTemplate mongoTemplate) {
+        this.problemRepository = problemRepository;
+        this.mongoTemplate = mongoTemplate;
     }
 
     public List<Problem> search(Platform platform, Integer minRating, Integer maxRating,
                                 String tag, int limit) {
         int safeLimit = Math.clamp(limit, 1, MAX_LIMIT);
-        return filter(platform, minRating, maxRating, tag)
-                .sorted(Comparator.comparingInt(Problem::getRating).thenComparing(Problem::getId))
-                .limit(safeLimit)
-                .toList();
+
+        Query query = new Query(filter(platform, minRating, maxRating, tag))
+                .with(Sort.by("rating").and(Sort.by("id")))
+                .limit(safeLimit);
+
+        return mongoTemplate.find(query, Problem.class);
     }
 
     public Optional<Problem> findById(String id) {
-        return Optional.ofNullable(problems.get(id));
+        return problemRepository.findById(id);
     }
 
     public Optional<Problem> random(Platform platform, Integer minRating, Integer maxRating) {
-        List<Problem> matching = filter(platform, minRating, maxRating, null).toList();
-        if (matching.isEmpty()) {
-            return Optional.empty();
-        }
-        int index = ThreadLocalRandom.current().nextInt(matching.size());
-        return Optional.of(matching.get(index));
+        // Mongo khud filter karke ek random document deta hai ($match → $sample)
+        Aggregation aggregation = Aggregation.newAggregation(
+                Aggregation.match(filter(platform, minRating, maxRating, null)),
+                Aggregation.sample(1));
+
+        Problem problem = mongoTemplate
+                .aggregate(aggregation, Problem.class, Problem.class)
+                .getUniqueMappedResult();
+        return Optional.ofNullable(problem);
     }
 
-    private Stream<Problem> filter(Platform platform, Integer minRating, Integer maxRating, String tag) {
-        return problems.values().stream()
-                .filter(p -> platform == null || p.getPlatform() == platform)
-                .filter(p -> minRating == null || p.getRating() >= minRating)
-                .filter(p -> maxRating == null || p.getRating() <= maxRating)
-                .filter(p -> tag == null || p.getTags().contains(tag));
+    /** Jo filter null nahi hai, sirf wahi query mein jaata hai. */
+    private Criteria filter(Platform platform, Integer minRating, Integer maxRating, String tag) {
+        Criteria criteria = new Criteria();
+
+        if (platform != null) {
+            criteria = criteria.and("platform").is(platform);
+        }
+        if (minRating != null || maxRating != null) {
+            Criteria rating = criteria.and("rating");
+            if (minRating != null) {
+                rating.gte(minRating);
+            }
+            if (maxRating != null) {
+                rating.lte(maxRating);
+            }
+            criteria = rating;
+        }
+        if (tag != null) {
+            // tags ek array hai; { tags: "dp" } matlab array mein "dp" ho
+            criteria = criteria.and("tags").is(tag);
+        }
+        return criteria;
     }
 }

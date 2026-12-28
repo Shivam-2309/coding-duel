@@ -1,9 +1,16 @@
 package com.codingduel.backend.model;
 
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
+
 import java.util.List;
 
+@Document(collection = "problems")
+@CompoundIndex(name = "platform_rating", def = "{'platform': 1, 'rating': 1}")
 public class Problem {
 
+    @Id
     private final String id;
     private final Platform platform;
     private final String externalId;
