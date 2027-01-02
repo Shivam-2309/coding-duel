@@ -29,6 +29,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(status).body(ErrorResponse.of(status, ex.getMessage()));
     }
 
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidCredentials(InvalidCredentialsException ex) {
+        HttpStatus status = HttpStatus.UNAUTHORIZED;
+        return ResponseEntity.status(status).body(ErrorResponse.of(status, ex.getMessage()));
+    }
+
     // @Valid fail: har galat field ka message "fieldErrors" mein jaata hai
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(

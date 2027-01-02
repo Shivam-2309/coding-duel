@@ -14,7 +14,8 @@ public final class PublicEndpoints {
 
     private static final Set<RequestMatcher> ENDPOINTS = Set.of(
             endpoint(HttpMethod.GET, "/api/problems/**"),
-            endpoint(HttpMethod.POST, "/api/auth/signup")
+            endpoint(HttpMethod.POST, "/api/auth/signup"),
+            endpoint(HttpMethod.POST, "/api/auth/login")
     );
 
     private PublicEndpoints() {

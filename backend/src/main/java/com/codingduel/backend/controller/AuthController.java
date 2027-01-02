@@ -1,5 +1,6 @@
 package com.codingduel.backend.controller;
 
+import com.codingduel.backend.dto.request.LoginRequest;
 import com.codingduel.backend.dto.request.SignupRequest;
 import com.codingduel.backend.dto.response.UserResponse;
 import com.codingduel.backend.service.AuthService;
@@ -27,5 +28,10 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse signup(@Valid @RequestBody SignupRequest request) {
         return authService.signup(request);
+    }
+
+    @PostMapping("/login")
+    public UserResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 }

@@ -1,8 +1,10 @@
 package com.codingduel.backend.service;
 
+import com.codingduel.backend.dto.request.LoginRequest;
 import com.codingduel.backend.dto.request.SignupRequest;
 import com.codingduel.backend.dto.response.UserResponse;
 import com.codingduel.backend.exception.EmailAlreadyExistsException;
+import com.codingduel.backend.exception.InvalidCredentialsException;
 import com.codingduel.backend.mapper.UserMapper;
 import com.codingduel.backend.model.User;
 import com.codingduel.backend.repository.UserRepository;
@@ -53,6 +55,22 @@ public class AuthService {
 
         // 6. Bahar sirf DTO jaata hai, User model nahi
         return userMapper.toResponse(saved);
+    }
+
+    public UserResponse login(LoginRequest request) {
+        String email = normalizeEmail(request.getEmail());
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(InvalidCredentialsException::new);
+
+        // Google user ka passwordHash null hota hai, wo password se login nahi kar sakta.
+        // matches() hash ke andar se salt nikaal ke compare karta hai, equals() kaam nahi karega
+        if (user.getPasswordHash() == null
+                || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            throw new InvalidCredentialsException();
+        }
+
+        return userMapper.toResponse(user);
     }
 
     // Signup aur login (3.4) dono yahi use karenge, warna case mismatch pe login fail hoga.
